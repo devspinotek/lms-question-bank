@@ -19,15 +19,12 @@
         @endphp
         <div class="d-flex flex-wrap gap-2">
             @foreach (\SpinotekLms\QuestionBank\Models\Question::TYPES as $typeKey => $typeLabel)
-                <div>
-                    <input class="btn-check question-type-radio" type="radio" name="type"
-                        id="question_type_{{ $typeKey }}" value="{{ $typeKey }}" autocomplete="off"
+                <label class="d-inline-flex align-items-center gap-2 px-3 py-2 border rounded-3 bg-light" style="cursor: pointer;" for="question_type_{{ $typeKey }}">
+                    <input class="form-check-input mt-0 question-type-radio" type="radio" name="type"
+                        id="question_type_{{ $typeKey }}" value="{{ $typeKey }}"
                         {{ $selectedType === $typeKey ? 'checked' : '' }} required>
-                    <label class="btn btn-outline-primary" for="question_type_{{ $typeKey }}">
-                        <i class="fas {{ $typeKey === \SpinotekLms\QuestionBank\Models\Question::TYPE_ESSAY ? 'fa-align-left' : 'fa-list-ul' }} me-1"></i>
-                        {{ $typeLabel }}
-                    </label>
-                </div>
+                    <span class="fw-medium text-dark">{{ $typeLabel }}</span>
+                </label>
             @endforeach
         </div>
         <x-form.input-error name="type" />
