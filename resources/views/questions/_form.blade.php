@@ -17,13 +17,14 @@
         @php
             $selectedType = old('type', @$question->type ?? \SpinotekLms\QuestionBank\Models\Question::TYPE_MULTIPLE_CHOICE);
         @endphp
-        <div class="d-flex flex-wrap gap-3 pt-1">
+        <div class="d-flex flex-wrap gap-2">
             @foreach (\SpinotekLms\QuestionBank\Models\Question::TYPES as $typeKey => $typeLabel)
-                <div class="form-check">
-                    <input class="form-check-input question-type-radio" type="radio" name="type"
-                        id="question_type_{{ $typeKey }}" value="{{ $typeKey }}"
+                <div>
+                    <input class="btn-check question-type-radio" type="radio" name="type"
+                        id="question_type_{{ $typeKey }}" value="{{ $typeKey }}" autocomplete="off"
                         {{ $selectedType === $typeKey ? 'checked' : '' }} required>
-                    <label class="form-check-label fw-medium" for="question_type_{{ $typeKey }}">
+                    <label class="btn btn-outline-primary" for="question_type_{{ $typeKey }}">
+                        <i class="fas {{ $typeKey === \SpinotekLms\QuestionBank\Models\Question::TYPE_ESSAY ? 'fa-align-left' : 'fa-list-ul' }} me-1"></i>
                         {{ $typeLabel }}
                     </label>
                 </div>
