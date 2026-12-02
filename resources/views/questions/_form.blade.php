@@ -14,13 +14,21 @@
         <x-form.input-label>Tipe Soal</x-form.input-label>
     </div>
     <div class="col-lg-10">
-        <select name="type" id="question-type-select" class="form-select">
+        @php
+            $selectedType = old('type', @$question->type ?? \SpinotekLms\QuestionBank\Models\Question::TYPE_MULTIPLE_CHOICE);
+        @endphp
+        <div class="d-flex flex-wrap gap-3 pt-1">
             @foreach (\SpinotekLms\QuestionBank\Models\Question::TYPES as $typeKey => $typeLabel)
-                <option value="{{ $typeKey }}" {{ old('type', @$question->type ?? 'multiple_choice') === $typeKey ? 'selected' : '' }}>
-                    {{ $typeLabel }}
-                </option>
+                <div class="form-check">
+                    <input class="form-check-input question-type-radio" type="radio" name="type"
+                        id="question_type_{{ $typeKey }}" value="{{ $typeKey }}"
+                        {{ $selectedType === $typeKey ? 'checked' : '' }} required>
+                    <label class="form-check-label fw-medium" for="question_type_{{ $typeKey }}">
+                        {{ $typeLabel }}
+                    </label>
+                </div>
             @endforeach
-        </select>
+        </div>
         <x-form.input-error name="type" />
     </div>
 </div>
@@ -111,15 +119,16 @@
     <x-scripts.ckeditor id="editor-explanation" />
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const typeSelect = document.getElementById('question-type-select');
+            const typeRadios = document.querySelectorAll('.question-type-radio');
             const mcFields = document.getElementById('multiple-choice-fields');
             const essayInfo = document.getElementById('essay-info-box');
             const mcInputs = document.querySelectorAll('.mc-required-input');
 
-            if (!typeSelect || !mcFields) return;
+            if (!typeRadios.length || !mcFields) return;
 
             const syncTypeFields = () => {
-                const isMc = typeSelect.value === '{{ \SpinotekLms\QuestionBank\Models\Question::TYPE_MULTIPLE_CHOICE }}';
+                const checked = document.querySelector('.question-type-radio:checked');
+                const isMc = checked && checked.value === '{{ \SpinotekLms\QuestionBank\Models\Question::TYPE_MULTIPLE_CHOICE }}';
                 mcFields.classList.toggle('d-none', !isMc);
                 if (essayInfo) essayInfo.classList.toggle('d-none', isMc);
                 mcInputs.forEach((input) => {
@@ -127,7 +136,7 @@
                 });
             };
 
-            typeSelect.addEventListener('change', syncTypeFields);
+            typeRadios.forEach((radio) => radio.addEventListener('change', syncTypeFields));
             syncTypeFields();
         });
     </script>
