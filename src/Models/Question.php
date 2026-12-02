@@ -20,6 +20,7 @@ class Question extends Model implements HasMedia
 
     public const TYPES = [
         self::TYPE_MULTIPLE_CHOICE => 'Pilihan Ganda',
+        self::TYPE_ESSAY => 'Essay',
     ];
 
     protected $fillable = [

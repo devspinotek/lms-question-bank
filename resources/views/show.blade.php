@@ -54,18 +54,24 @@
 
                 <div class="fw-semibold text-dark mb-3 content-styles" style="font-size: 15px;">{!! $question->question_text !!}</div>
 
-                <div class="row g-2">
-                    @foreach ($question->options as $option)
-                        <div class="col-12 col-md-6">
-                            <div class="p-2 px-3 rounded border {{ $option->is_correct ? 'border-success bg-success bg-opacity-10 fw-semibold text-success' : 'bg-light text-dark' }}">
-                                <span class="me-1">{{ $option->label }}.</span> {{ $option->option_text }}
-                                @if ($option->is_correct)
-                                    <i class="fas fa-check-circle ms-1"></i>
-                                @endif
+                @if ($question->type === \SpinotekLms\QuestionBank\Models\Question::TYPE_ESSAY)
+                    <div class="p-2 px-3 rounded border bg-light text-muted small">
+                        <i class="fas fa-align-left me-1 text-primary"></i> Soal Essay (jawaban terbuka dari peserta, penilaian opsional).
+                    </div>
+                @else
+                    <div class="row g-2">
+                        @foreach ($question->options as $option)
+                            <div class="col-12 col-md-6">
+                                <div class="p-2 px-3 rounded border {{ $option->is_correct ? 'border-success bg-success bg-opacity-10 fw-semibold text-success' : 'bg-light text-dark' }}">
+                                    <span class="me-1">{{ $option->label }}.</span> {{ $option->option_text }}
+                                    @if ($option->is_correct)
+                                        <i class="fas fa-check-circle ms-1"></i>
+                                    @endif
+                                </div>
                             </div>
-                        </div>
-                    @endforeach
-                </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </x-card>
     @empty

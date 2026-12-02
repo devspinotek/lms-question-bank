@@ -14,7 +14,7 @@
         <x-form.input-label>Tipe Soal</x-form.input-label>
     </div>
     <div class="col-lg-10">
-        <select name="type" class="form-select">
+        <select name="type" id="question-type-select" class="form-select">
             @foreach (\SpinotekLms\QuestionBank\Models\Question::TYPES as $typeKey => $typeLabel)
                 <option value="{{ $typeKey }}" {{ old('type', @$question->type ?? 'multiple_choice') === $typeKey ? 'selected' : '' }}>
                     {{ $typeLabel }}
@@ -55,31 +55,44 @@
     </div>
 </div>
 
-@foreach (['a' => 'A', 'b' => 'B', 'c' => 'C', 'd' => 'D'] as $key => $label)
+@php
+    $currentType = old('type', @$question->type ?? \SpinotekLms\QuestionBank\Models\Question::TYPE_MULTIPLE_CHOICE);
+    $isMultipleChoice = $currentType === \SpinotekLms\QuestionBank\Models\Question::TYPE_MULTIPLE_CHOICE;
+@endphp
+
+<div id="multiple-choice-fields" class="{{ $isMultipleChoice ? '' : 'd-none' }}">
+    @foreach (['a' => 'A', 'b' => 'B', 'c' => 'C', 'd' => 'D'] as $key => $label)
+        <div class="row mb-3">
+            <div class="col-lg-2">
+                <x-form.input-label :required="true">Opsi {{ $label }}</x-form.input-label>
+            </div>
+            <div class="col-lg-10">
+                <input type="text" name="options[{{ $key }}]" class="form-control mc-required-input"
+                    value="{{ old('options.' . $key, $opts->get($key)?->option_text) }}"
+                    placeholder="Masukkan pilihan jawaban {{ $label }}" {{ $isMultipleChoice ? 'required' : '' }}>
+                <x-form.input-error name="options.{{ $key }}" />
+            </div>
+        </div>
+    @endforeach
+
     <div class="row mb-3">
         <div class="col-lg-2">
-            <x-form.input-label :required="true">Opsi {{ $label }}</x-form.input-label>
+            <x-form.input-label :required="true">Kunci Jawaban</x-form.input-label>
         </div>
         <div class="col-lg-10">
-            <input type="text" name="options[{{ $key }}]" class="form-control"
-                value="{{ old('options.' . $key, $opts->get($key)?->option_text) }}"
-                placeholder="Masukkan pilihan jawaban {{ $label }}" required>
-            <x-form.input-error name="options.{{ $key }}" />
+            <select name="correct_option" class="form-select mc-required-input" {{ $isMultipleChoice ? 'required' : '' }}>
+                @foreach (['a' => 'Opsi A', 'b' => 'Opsi B', 'c' => 'Opsi C', 'd' => 'Opsi D'] as $key => $label)
+                    <option value="{{ $key }}" {{ $correctKey === $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+            <x-form.input-error name="correct_option" />
         </div>
     </div>
-@endforeach
+</div>
 
-<div class="row mb-3">
-    <div class="col-lg-2">
-        <x-form.input-label :required="true">Kunci Jawaban</x-form.input-label>
-    </div>
-    <div class="col-lg-10">
-        <select name="correct_option" class="form-select" required>
-            @foreach (['a' => 'Opsi A', 'b' => 'Opsi B', 'c' => 'Opsi C', 'd' => 'Opsi D'] as $key => $label)
-                <option value="{{ $key }}" {{ $correctKey === $key ? 'selected' : '' }}>{{ $label }}</option>
-            @endforeach
-        </select>
-        <x-form.input-error name="correct_option" />
+<div id="essay-info-box" class="row mb-3 {{ $isMultipleChoice ? 'd-none' : '' }}">
+    <div class="col-lg-10 offset-lg-2">
+        <x-alert.info>Soal bertipe <strong>Essay</strong> menggunakan input paragraf terbuka bagi peserta. Penilaian oleh admin bersifat opsional.</x-alert.info>
     </div>
 </div>
 
@@ -96,5 +109,27 @@
 @push('scripts')
     <x-scripts.ckeditor id="editor" />
     <x-scripts.ckeditor id="editor-explanation" />
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const typeSelect = document.getElementById('question-type-select');
+            const mcFields = document.getElementById('multiple-choice-fields');
+            const essayInfo = document.getElementById('essay-info-box');
+            const mcInputs = document.querySelectorAll('.mc-required-input');
+
+            if (!typeSelect || !mcFields) return;
+
+            const syncTypeFields = () => {
+                const isMc = typeSelect.value === '{{ \SpinotekLms\QuestionBank\Models\Question::TYPE_MULTIPLE_CHOICE }}';
+                mcFields.classList.toggle('d-none', !isMc);
+                if (essayInfo) essayInfo.classList.toggle('d-none', isMc);
+                mcInputs.forEach((input) => {
+                    input.required = isMc;
+                });
+            };
+
+            typeSelect.addEventListener('change', syncTypeFields);
+            syncTypeFields();
+        });
+    </script>
 @endpush
 

@@ -11,18 +11,21 @@ class QuestionService
 {
     public static function validateQuestionRequest(Request $request): array
     {
+        $type = $request->input('type', Question::TYPE_MULTIPLE_CHOICE);
+        $isMultipleChoice = $type === Question::TYPE_MULTIPLE_CHOICE;
+
         return $request->validate([
             'type' => 'nullable|in:' . implode(',', array_keys(Question::TYPES)),
             'question_text' => 'required|string',
             'explanation' => 'nullable|string',
             'question_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'remove_image' => 'nullable|boolean',
-            'options' => 'required|array|size:4',
-            'options.a' => 'required|string',
-            'options.b' => 'required|string',
-            'options.c' => 'required|string',
-            'options.d' => 'required|string',
-            'correct_option' => 'required|in:a,b,c,d',
+            'options' => $isMultipleChoice ? 'required|array|size:4' : 'nullable|array',
+            'options.a' => $isMultipleChoice ? 'required|string' : 'nullable|string',
+            'options.b' => $isMultipleChoice ? 'required|string' : 'nullable|string',
+            'options.c' => $isMultipleChoice ? 'required|string' : 'nullable|string',
+            'options.d' => $isMultipleChoice ? 'required|string' : 'nullable|string',
+            'correct_option' => $isMultipleChoice ? 'required|in:a,b,c,d' : 'nullable|in:a,b,c,d',
         ]);
     }
 
@@ -30,16 +33,19 @@ class QuestionService
     {
         return DB::transaction(function () use ($bank, $data, $request) {
             $nextOrder = ((int) $bank->questions()->max('order')) + 1;
+            $type = $data['type'] ?? Question::TYPE_MULTIPLE_CHOICE;
 
             $question = $bank->questions()->create([
-                'type' => $data['type'] ?? Question::TYPE_MULTIPLE_CHOICE,
+                'type' => $type,
                 'question_text' => $data['question_text'],
                 'explanation' => $data['explanation'] ?? null,
                 'order' => $nextOrder,
                 'is_active' => true,
             ]);
 
-            self::syncOptions($question, $data['options'], $data['correct_option']);
+            if ($type === Question::TYPE_MULTIPLE_CHOICE) {
+                self::syncOptions($question, $data['options'], $data['correct_option']);
+            }
 
             if ($request->hasFile('question_image')) {
                 $question->addMediaFromRequest('question_image')->toMediaCollection('question_image');
@@ -52,14 +58,19 @@ class QuestionService
     public static function updateQuestion(Question $question, array $data, Request $request): Question
     {
         return DB::transaction(function () use ($question, $data, $request) {
+            $type = $data['type'] ?? $question->type;
+
             $question->update([
-                'type' => $data['type'] ?? $question->type,
+                'type' => $type,
                 'question_text' => $data['question_text'],
                 'explanation' => $data['explanation'] ?? null,
             ]);
 
             $question->options()->delete();
-            self::syncOptions($question, $data['options'], $data['correct_option']);
+
+            if ($type === Question::TYPE_MULTIPLE_CHOICE) {
+                self::syncOptions($question, $data['options'], $data['correct_option']);
+            }
 
             if ($request->boolean('remove_image')) {
                 $question->clearMediaCollection('question_image');
